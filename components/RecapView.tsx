@@ -19,7 +19,7 @@ const RecapView: React.FC<RecapViewProps> = ({ records, onRefresh, isSyncing, is
     return currentUser?.centreAffectation === SUPER_CENTER_VALUE || currentUser?.centreAffectation === "DIRECTION GENERALE";
   }, [currentUser]);
   
-  // Initialisation du site sélectionné : si agent standard, on force son centre. Si superviseur, "TOUS LES SITES" par défaut.
+  // Initialisation du site sélectionné
   const [selectedSite, setSelectedSite] = useState(() => {
     if (isAuthenticated && currentUser && !isSuperAgent) {
       return currentUser.centreAffectation;
@@ -31,13 +31,12 @@ const RecapView: React.FC<RecapViewProps> = ({ records, onRefresh, isSyncing, is
   const [selectedMonth, setSelectedMonth] = useState((new Date().getMonth() + 1).toString().padStart(2, '0'));
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear().toString());
 
-  // Synchronisation du site sélectionné lors d'un changement d'utilisateur
+  // Synchronisation du site sélectionné
   useEffect(() => {
     if (isAuthenticated && currentUser) {
       if (!isSuperAgent) {
         setSelectedSite(currentUser.centreAffectation);
       } else {
-        // Un superviseur garde la possibilité de voir tous les sites
         if (selectedSite !== 'TOUS LES SITES' && !CNTSCI_CENTERS.includes(selectedSite)) {
             setSelectedSite('TOUS LES SITES');
         }
@@ -65,9 +64,6 @@ const RecapView: React.FC<RecapViewProps> = ({ records, onRefresh, isSyncing, is
     return { d: '', m: '', y: '' };
   };
 
-  // Filtrage des records de base : 
-  // - Si agent standard (non superviseur), on restreint strictement à son centre d'affectation.
-  // - Si superviseur ou visiteur, on garde tous les records pour permettre le filtrage global.
   const baseRecords = useMemo(() => {
     if (isAuthenticated && currentUser && !isSuperAgent) {
       return records.filter(r => r.centreCntsci === currentUser.centreAffectation);
@@ -147,7 +143,6 @@ const RecapView: React.FC<RecapViewProps> = ({ records, onRefresh, isSyncing, is
           </div>
         )}
 
-        {/* Sélecteurs de Date */}
         <div className={`flex bg-slate-50 p-1.5 rounded-2xl border border-slate-200 transition-all ${!isAuthenticated ? 'grayscale opacity-50 blur-[0.5px]' : ''}`}>
            <div className="flex items-center gap-2 px-4 py-2 border-r border-slate-200">
              <i className="fa-solid fa-calendar-day text-blue-600 text-sm"></i>
@@ -183,7 +178,6 @@ const RecapView: React.FC<RecapViewProps> = ({ records, onRefresh, isSyncing, is
            </select>
         </div>
 
-        {/* Sélecteur de Centre - Déverrouillé pour Super Agents */}
         <div className={`flex-1 flex items-center gap-3 bg-slate-50 px-5 py-3 rounded-2xl border border-slate-200 transition-all ${!isAuthenticated ? 'grayscale opacity-50 blur-[0.5px]' : ''}`}>
           <i className="fa-solid fa-map-pin text-red-500"></i>
           {isAuthenticated && !isSuperAgent ? (
@@ -204,7 +198,6 @@ const RecapView: React.FC<RecapViewProps> = ({ records, onRefresh, isSyncing, is
           )}
         </div>
 
-        {/* Bouton Rafraîchir */}
         <button 
           onClick={onRefresh} 
           disabled={isSyncing || !isAuthenticated} 
@@ -219,7 +212,7 @@ const RecapView: React.FC<RecapViewProps> = ({ records, onRefresh, isSyncing, is
         </button>
       </div>
 
-      {/* SECTION BILAN ANNUEL */}
+      {/* SECTION BILAN ANNUEL OPTIMISÉE */}
       <section>
         <div className="flex items-center gap-3 mb-6">
           <div className="w-1.5 h-6 bg-slate-400 rounded-full"></div>
@@ -228,12 +221,38 @@ const RecapView: React.FC<RecapViewProps> = ({ records, onRefresh, isSyncing, is
             {isAuthenticated && !isSuperAgent && <span className="ml-3 text-red-600 text-sm">| {currentUser?.centreAffectation}</span>}
           </h2>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-          <AnnualCard icon="fa-solid fa-globe" title="Total" value={annualStats.total} sub="Cumul Année" />
-          <AnnualCard icon="fa-solid fa-droplet text-red-500" title="CGR Adulte" value={annualStats.cgrAdulte} />
-          <AnnualCard icon="fa-solid fa-child-reaching text-rose-500" title="CGR Péd." value={annualStats.cgrPedia} />
-          <AnnualCard icon="fa-solid fa-vial text-blue-500" title="Plasma" value={annualStats.plasma} />
-          <AnnualCard icon="fa-solid fa-flask-vial text-indigo-500" title="Plaquettes" value={annualStats.plaquettes} />
+        
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* CARTE HÉRO : TOTAL CUMUL ANNUEL CENTRÉ */}
+          <div className="lg:col-span-5 bg-slate-900 p-10 rounded-[3rem] shadow-2xl relative overflow-hidden group flex flex-col items-center justify-center text-center">
+            <div className="absolute inset-0 flex items-center justify-center text-white/5 text-[15rem] transform rotate-12 transition-transform group-hover:rotate-0 pointer-events-none">
+               <i className="fa-solid fa-globe"></i>
+            </div>
+            <div className="relative z-10 w-full">
+              <div className="flex flex-col items-center">
+                <div className="flex items-center gap-2 mb-4 animate-pulse">
+                   <div className="w-1.5 h-1.5 bg-red-500 rounded-full"></div>
+                   <p className="text-white/60 text-[10px] font-black uppercase tracking-[0.3em]">Volume National Cumulé</p>
+                   <div className="w-1.5 h-1.5 bg-red-500 rounded-full"></div>
+                </div>
+                <h3 className="text-white text-7xl sm:text-8xl font-black tracking-tighter leading-none mb-6 animate-in fade-in zoom-in-95 duration-1000">
+                  {annualStats.total}
+                </h3>
+                <div className="flex flex-col items-center gap-2">
+                  <span className="h-1 w-12 bg-red-600 rounded-full shadow-lg shadow-red-600/50"></span>
+                  <p className="text-red-500 text-[11px] font-black uppercase tracking-widest mt-1">Poches distribuées en {selectedYear}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* GRILLE SECONDAIRE : DÉTAILS PRODUITS */}
+          <div className="lg:col-span-7 grid grid-cols-2 gap-4">
+            <AnnualCard icon="fa-solid fa-droplet text-red-500" title="CGR Adulte" value={annualStats.cgrAdulte} />
+            <AnnualCard icon="fa-solid fa-child-reaching text-rose-500" title="CGR Péd." value={annualStats.cgrPedia} />
+            <AnnualCard icon="fa-solid fa-vial text-blue-500" title="Plasma" value={annualStats.plasma} />
+            <AnnualCard icon="fa-solid fa-flask-vial text-indigo-500" title="Plaquettes" value={annualStats.plaquettes} />
+          </div>
         </div>
       </section>
 
@@ -257,7 +276,7 @@ const RecapView: React.FC<RecapViewProps> = ({ records, onRefresh, isSyncing, is
         </div>
       </section>
 
-      {/* REGISTRE DE DISTRIBUTION - PLEIN ACCÈS POUR AGENTS ET SUPERVISEURS */}
+      {/* REGISTRE DE DISTRIBUTION */}
       {isAuthenticated ? (
         <section className="bg-white rounded-[3rem] shadow-2xl border border-slate-100 overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-700">
           <div className="px-10 py-8 border-b border-slate-50 flex items-center justify-between">
@@ -324,17 +343,16 @@ const RecapView: React.FC<RecapViewProps> = ({ records, onRefresh, isSyncing, is
   );
 };
 
-const AnnualCard = ({ icon, title, value, sub }: any) => (
-  <div className="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-xl">
-    <div className="w-10 h-10 bg-slate-50 rounded-xl flex items-center justify-center text-slate-400 mb-4"><i className={icon}></i></div>
-    <p className="text-3xl font-black text-slate-900 tracking-tighter mb-1">{value}</p>
-    <p className="text-[9px] font-black uppercase text-slate-800 tracking-widest">{title}</p>
-    {sub && <p className="text-[8px] font-bold text-slate-400 uppercase">{sub}</p>}
+const AnnualCard = ({ icon, title, value }: any) => (
+  <div className="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-xl flex flex-col justify-center min-h-[140px] hover:scale-[1.02] transition-transform">
+    <div className="w-10 h-10 bg-slate-50 rounded-xl flex items-center justify-center text-slate-400 mb-4 shadow-inner"><i className={icon}></i></div>
+    <p className="text-3xl font-black text-slate-900 tracking-tighter leading-none mb-1">{value}</p>
+    <p className="text-[9px] font-black uppercase text-slate-400 tracking-widest">{title}</p>
   </div>
 );
 
 const MonthlyCard = ({ gradient, icon, title, value }: any) => (
-  <div className={`p-8 rounded-[2.5rem] bg-gradient-to-br ${gradient} text-white shadow-xl`}>
+  <div className={`p-8 rounded-[2.5rem] bg-gradient-to-br ${gradient} text-white shadow-xl hover:shadow-2xl transition-all`}>
     <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center text-xl mb-8"><i className={icon}></i></div>
     <p className="text-5xl font-black tracking-tighter mb-2">{value}</p>
     <p className="text-[11px] font-black uppercase tracking-widest opacity-80">{title}</p>
